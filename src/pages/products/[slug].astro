@@ -1,0 +1,461 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import { products, getProductBySlug, getRelatedProducts } from '@/data/products';
+import { formatPrice, getDiscountPercentage } from '@/lib/format';
+import { getAvailableSizes, getAvailableColors } from '@/lib/search';
+
+export function getStaticPaths() {
+  return products
+    .filter(p => p.active)
+    .map(product => ({
+      params: { slug: product.slug },
+      props: { product },
+    }));
+}
+
+const { product } = Astro.props;
+
+if (!product) {
+  return Astro.redirect('/404');
+}
+
+const availableSizes = getAvailableSizes(product);
+const availableColors = getAvailableColors(product);
+const relatedProducts = getRelatedProducts(product, 4);
+const discount = product.compareAtPrice ? getDiscountPercentage(product.price, product.compareAtPrice) : 0;
+
+const allSizes = [...new Set(product.variants.map(v => v.size))].sort((a, b) => a - b);
+const allColors = [...new Set(product.variants.map(v => v.color))];
+
+// Check if product has any stock
+const hasStock = product.variants.some(v => v.stock > 0);
+
+// JSON-LD structured data
+const productSchema = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": product.name,
+  "description": product.description,
+  "image": product.images.map(i => i.src),
+  "brand": { "@type": "Brand", "name": product.brand },
+  "offers": {
+    "@type": "Offer",
+    "price": product.price,
+    "priceCurrency": "MMK",
+    "availability": hasStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    "url": `https://iris-footwear-store.pages.dev/products/${product.slug}`
+  }
+};
+---
+
+<BaseLayout
+  title={`${product.name} | IRIS Footwear Store`}
+  description={product.shortDescription}
+  canonicalUrl={`/products/${product.slug}`}
+  ogImage={product.images[0]?.src}
+>
+  <div class="container-page">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="mb-6">
+      <ol class="flex items-center gap-2 text-sm text-gray-500">
+        <li><a href="/" class="hover:text-brand-600">Home</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/shop" class="hover:text-brand-600">Shop</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href={`/shop?category=${product.category}`} class="hover:text-brand-600 capitalize">{product.category}</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="text-gray-900 font-medium truncate max-w-[200px]">{product.name}</li>
+      </ol>
+    </nav>
+    
+    <div class="grid md:grid-cols-2 gap-8 lg:gap-12">
+      <!-- Image Gallery -->
+      <div>
+        <div class="aspect-square bg-gray-100 rounded-xl overflow-hidden mb-4">
+          <img 
+            id="main-product-image"
+            src={product.images[0]?.src || ''} 
+            alt={product.images[0]?.alt || product.name}
+            width={product.images[0]?.width || 600}
+            height={product.images[0]?.height || 600}
+            class="w-full h-full object-cover"
+          />
+        </div>
+        
+        <!-- Thumbnails -->
+        {product.images.length > 1 && (
+          <div class="flex gap-2 overflow-x-auto">
+            {product.images.map((img, i) => (
+              <button 
+                class="thumbnail-btn w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 focus:ring-2 focus:ring-brand-500"
+                class:list={[{ 'border-brand-600': i === 0 }, { 'border-transparent': i !== 0 }]}
+                data-src={img.src}
+                data-alt={img.alt}
+                aria-label={`View ${img.alt}`}
+              >
+                <img src={img.src} alt={img.alt} width={64} height={64} class="w-full h-full object-cover" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      
+      <!-- Product Info -->
+      <div>
+        <!-- Brand & badges -->
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-sm text-gray-500 uppercase tracking-wide">{product.brand}</span>
+          {product.isNew && <span class="badge-new">NEW</span>}
+          {product.isSale && discount > 0 && <span class="badge-sale">-{discount}% OFF</span>}
+          {!hasStock && <span class="badge-out-of-stock">Sold Out</span>}
+        </div>
+        
+        <!-- Name -->
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">{product.name}</h1>
+        <p class="text-myanmar text-gray-600 mb-4">{product.nameMy}</p>
+        
+        <!-- Price -->
+        <div class="flex items-baseline gap-3 mb-6">
+          <span class="text-3xl font-bold text-gray-900">{formatPrice(product.price)}</span>
+          {product.compareAtPrice && (
+            <>
+              <span class="text-xl text-gray-400 line-through">{formatPrice(product.compareAtPrice)}</span>
+              <span class="text-sm text-red-600 font-medium">Save {formatPrice(product.compareAtPrice - product.price)}</span>
+            </>
+          )}
+        </div>
+        
+        <!-- Description -->
+        <p class="text-gray-600 mb-6">{product.description}</p>
+        
+        <!-- Size selector -->
+        <div class="mb-6">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-medium text-gray-900">Size (EU)</label>
+            <a href="/size-guide" class="text-sm text-brand-600 hover:underline">Size Guide</a>
+          </div>
+          <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Select size">
+            {allSizes.map(size => {
+              const isAvailable = availableSizes.includes(size);
+              return (
+                <button
+                  type="button"
+                  class="size-btn w-12 h-12 border-2 rounded-lg text-sm font-medium transition-colors"
+                  class:list={[
+                    { 'border-gray-200 text-gray-400 cursor-not-allowed line-through': !isAvailable },
+                    { 'border-gray-300 text-gray-700 hover:border-brand-500': isAvailable },
+                  ]}
+                  data-size={size}
+                  data-available={isAvailable}
+                  aria-label={`Size ${size}${!isAvailable ? ' - unavailable' : ''}`}
+                  aria-disabled={!isAvailable}
+                  disabled={!isAvailable}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+          {allSizes.length === 0 && <p class="text-sm text-red-600 mt-2">No sizes available</p>}
+        </div>
+        
+        <!-- Color selector -->
+        {allColors.length > 1 && (
+          <div class="mb-6">
+            <label class="text-sm font-medium text-gray-900 mb-2 block">Color</label>
+            <div class="flex flex-wrap gap-3" role="radiogroup" aria-label="Select color">
+              {allColors.map(color => {
+                const variant = product.variants.find(v => v.color === color);
+                const isAvailable = availableColors.some(c => c.name === color);
+                return (
+                  <button
+                    type="button"
+                    class="color-btn w-10 h-10 rounded-full border-2 transition-all focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                    class:list={[
+                      { 'border-gray-200 opacity-40 cursor-not-allowed': !isAvailable },
+                      { 'border-gray-300 hover:border-brand-500': isAvailable },
+                    ]}
+                    style={`background-color: ${variant?.colorHex || '#ccc'}`}
+                    data-color={color}
+                    data-available={isAvailable}
+                    aria-label={`${color}${!isAvailable ? ' - unavailable' : ''}`}
+                    aria-disabled={!isAvailable}
+                    disabled={!isAvailable}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+        
+        <!-- Quantity -->
+        {hasStock && (
+          <div class="mb-6">
+            <label for="quantity-input" class="text-sm font-medium text-gray-900 mb-2 block">Quantity</label>
+            <div class="flex items-center gap-3">
+              <button id="qty-minus" type="button" class="w-10 h-10 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-100" aria-label="Decrease quantity">−</button>
+              <input 
+                id="quantity-input" 
+                type="number" 
+                value="1" 
+                min="1" 
+                max="10" 
+                class="w-16 h-10 text-center border border-gray-300 rounded-lg"
+                aria-label="Quantity"
+              />
+              <button id="qty-plus" type="button" class="w-10 h-10 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-100" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        )}
+        
+        <!-- Add to Cart button -->
+        {hasStock && (
+          <button 
+            id="add-to-cart-btn"
+            type="button"
+            class="btn-primary w-full text-lg py-4 mb-4"
+            data-product-id={product.id}
+          >
+            🛒 Add to Cart
+          </button>
+        )}
+        
+        {!hasStock && (
+          <div class="bg-gray-100 rounded-lg p-4 text-center mb-4">
+            <p class="text-gray-600 font-medium">This product is currently out of stock</p>
+            <p class="text-sm text-gray-500 mt-1">Contact us via Telegram or Messenger for restock updates</p>
+          </div>
+        )}
+        
+        <!-- Delivery info summary -->
+        <div class="border border-gray-200 rounded-lg p-4 space-y-3 mb-6">
+          <div class="flex items-center gap-3 text-sm">
+            <span class="text-lg">🚚</span>
+            <div>
+              <p class="font-medium text-gray-900">Delivery available</p>
+              <p class="text-gray-500">Free over MMK 50,000 | Standard: MMK 3,000</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 text-sm">
+            <span class="text-lg">🔄</span>
+            <div>
+              <p class="font-medium text-gray-900">Easy exchange</p>
+              <p class="text-gray-500">7-day exchange for wrong sizes</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 text-sm">
+            <span class="text-lg">💬</span>
+            <div>
+              <p class="font-medium text-gray-900">Order via messaging app</p>
+              <p class="text-gray-500">Telegram, Viber, Messenger, WhatsApp</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Materials & Care -->
+        {product.materials.length > 0 && (
+          <details class="border border-gray-200 rounded-lg mb-4">
+            <summary class="px-4 py-3 font-medium text-gray-900 cursor-pointer hover:bg-gray-50">Materials</summary>
+            <div class="px-4 pb-3">
+              <ul class="text-sm text-gray-600 list-disc list-inside">
+                {product.materials.map(m => <li>{m}</li>)}
+              </ul>
+            </div>
+          </details>
+        )}
+        
+        {product.careInstructions.length > 0 && (
+          <details class="border border-gray-200 rounded-lg">
+            <summary class="px-4 py-3 font-medium text-gray-900 cursor-pointer hover:bg-gray-50">Care Instructions</summary>
+            <div class="px-4 pb-3">
+              <ul class="text-sm text-gray-600 list-disc list-inside">
+                {product.careInstructions.map(c => <li>{c}</li>)}
+              </ul>
+            </div>
+          </details>
+        )}
+      </div>
+    </div>
+    
+    <!-- Related Products -->
+    {relatedProducts.length > 0 && (
+      <section class="mt-16">
+        <h2 class="heading-2 mb-6">You May Also Like</h2>
+        <div class="product-grid">
+          {relatedProducts.map(p => (
+            <ProductCard product={p} />
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+  
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json" set:html={JSON.stringify(productSchema)} />
+</BaseLayout>
+
+<script>
+  // Thumbnail gallery
+  const thumbnails = document.querySelectorAll('.thumbnail-btn');
+  const mainImage = document.getElementById('main-product-image') as HTMLImageElement;
+  
+  thumbnails.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const src = btn.getAttribute('data-src');
+      const alt = btn.getAttribute('data-alt');
+      if (src && mainImage) {
+        mainImage.src = src;
+        mainImage.alt = alt || '';
+      }
+      
+      // Update active state
+      thumbnails.forEach(t => {
+        t.classList.remove('border-brand-600');
+        t.classList.add('border-transparent');
+      });
+      btn.classList.add('border-brand-600');
+      btn.classList.remove('border-transparent');
+    });
+  });
+  
+  // Size selector
+  const sizeBtns = document.querySelectorAll('.size-btn');
+  let selectedSize: number | null = null;
+  
+  sizeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('data-available') === 'false') return;
+      
+      sizeBtns.forEach(b => {
+        b.classList.remove('border-brand-600', 'bg-brand-50', 'text-brand-700');
+        b.classList.add('border-gray-300');
+      });
+      
+      btn.classList.add('border-brand-600', 'bg-brand-50', 'text-brand-700');
+      btn.classList.remove('border-gray-300');
+      selectedSize = parseInt(btn.getAttribute('data-size') || '0');
+    });
+  });
+  
+  // Color selector
+  const colorBtns = document.querySelectorAll('.color-btn');
+  let selectedColor: string | null = null;
+  
+  colorBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('data-available') === 'false') return;
+      
+      colorBtns.forEach(b => b.classList.remove('ring-2', 'ring-brand-600', 'ring-offset-2'));
+      btn.classList.add('ring-2', 'ring-brand-600', 'ring-offset-2');
+      selectedColor = btn.getAttribute('data-color');
+    });
+  });
+  
+  // Quantity controls
+  const qtyInput = document.getElementById('quantity-input') as HTMLInputElement;
+  const qtyMinus = document.getElementById('qty-minus');
+  const qtyPlus = document.getElementById('qty-plus');
+  
+  qtyMinus?.addEventListener('click', () => {
+    const val = parseInt(qtyInput?.value || '1');
+    if (val > 1) qtyInput.value = String(val - 1);
+  });
+  
+  qtyPlus?.addEventListener('click', () => {
+    const val = parseInt(qtyInput?.value || '1');
+    if (val < 10) qtyInput.value = String(val + 1);
+  });
+  
+  qtyInput?.addEventListener('change', () => {
+    let val = parseInt(qtyInput.value);
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > 10) val = 10;
+    qtyInput.value = String(val);
+  });
+  
+  // Add to cart
+  const addBtn = document.getElementById('add-to-cart-btn');
+  const productId = addBtn?.getAttribute('data-product-id') || '';
+  
+  addBtn?.addEventListener('click', async () => {
+    if (!selectedSize) {
+      alert('Please select a size');
+      return;
+    }
+    
+    if (!selectedColor) {
+      // Auto-select first available color if only one
+      const availColors = document.querySelectorAll('.color-btn[data-available="true"]');
+      if (availColors.length === 1) {
+        selectedColor = (availColors[0] as HTMLElement).getAttribute('data-color');
+      } else if (availColors.length > 1) {
+        alert('Please select a color');
+        return;
+      } else {
+        // Single color product, might not show selector
+        selectedColor = document.querySelector('.color-btn')?.getAttribute('data-color') || 'black';
+      }
+    }
+    
+    const quantity = parseInt(qtyInput?.value || '1');
+    
+    // Construct variant SKU
+    const variantSku = `${productId}-${selectedSize}-${selectedColor?.toUpperCase().replace('-', '')}`;
+    
+    // Get price from page (static, won't change without reload)
+    const priceText = document.querySelector('.text-3xl.font-bold')?.textContent || '0';
+    const price = parseInt(priceText.replace(/[^\d]/g, '')) || 0;
+    
+    // Add to cart (client-side localStorage)
+    try {
+      const cartData = localStorage.getItem('iris_footwear_cart');
+      let cart = cartData ? JSON.parse(cartData) : { version: 1, items: [], updatedAt: '' };
+      
+      const existingIdx = cart.items.findIndex((i: any) => i.variantSku === variantSku || 
+        (i.productId === productId && i.size === selectedSize && i.color === selectedColor));
+      
+      if (existingIdx >= 0) {
+        cart.items[existingIdx].quantity = Math.min(cart.items[existingIdx].quantity + quantity, 10);
+      } else {
+        cart.items.push({
+          productId,
+          variantSku: variantSku || `${productId}-${selectedSize}-${selectedColor}`,
+          size: selectedSize,
+          color: selectedColor,
+          quantity,
+          unitPrice: price,
+        });
+      }
+      
+      cart.updatedAt = new Date().toISOString();
+      localStorage.setItem('iris_footwear_cart', JSON.stringify(cart));
+      
+      // Update cart badge
+      if ((window as any).__updateCartBadge) {
+        (window as any).__updateCartBadge();
+      }
+      
+      // Screen reader announcement
+      const announcement = document.getElementById('sr-announcements');
+      if (announcement) {
+        announcement.textContent = 'Item added to cart';
+      }
+      
+      // Visual feedback
+      addBtn.textContent = '✓ Added to Cart!';
+      addBtn.classList.add('bg-green-600');
+      addBtn.classList.remove('bg-brand-600');
+      
+      setTimeout(() => {
+        addBtn.textContent = '🛒 Add to Cart';
+        addBtn.classList.remove('bg-green-600');
+        addBtn.classList.add('bg-brand-600');
+      }, 2000);
+      
+    } catch (e) {
+      console.error('Failed to add to cart:', e);
+      alert('Something went wrong. Please try again.');
+    }
+  });
+</script>

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /404
+Disallow: /_astro/
+
+Sitemap: https://iris-footwear-store.pages.dev/sitemap.xml

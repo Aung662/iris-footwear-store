@@ -1,0 +1,86 @@
+---
+import '@/styles/global.css';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import AnnouncementBar from '@/components/AnnouncementBar.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const { 
+  title, 
+  description = 'IRIS Footwear Store — အမျိုးသမီးများအတွက် အရည်အသွေးမြင့် ဖက်ရှင်ဖိနပ်များ',
+  canonicalUrl,
+  ogImage,
+  noindex = false,
+} = Astro.props;
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://iris-footwear-store.pages.dev';
+const fullCanonical = canonicalUrl ? new URL(canonicalUrl, siteUrl).toString() : siteUrl;
+const fullOgImage = ogImage ? new URL(ogImage, siteUrl).toString() : `${siteUrl}/og-default.png`;
+---
+<!DOCTYPE html>
+<html lang="my-MM" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="generator" content={Astro.generator} />
+  
+  <!-- SEO -->
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={fullCanonical} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
+  
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={fullCanonical} />
+  <meta property="og:image" content={fullOgImage} />
+  <meta property="og:locale" content="my_MM" />
+  <meta property="og:site_name" content="IRIS Footwear Store" />
+  
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={fullOgImage} />
+  
+  <!-- Theme Color -->
+  <meta name="theme-color" content="#db2777" />
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  
+  <!-- Preconnect for fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Security Headers (for deployment, also configure in Cloudflare) -->
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  
+  <AnnouncementBar />
+  <Header />
+  
+  <main id="main-content" class="flex-1">
+    <slot />
+  </main>
+  
+  <Footer />
+  
+  <!-- Live region for screen reader announcements -->
+  <div id="sr-announcements" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+</body>
+</html>

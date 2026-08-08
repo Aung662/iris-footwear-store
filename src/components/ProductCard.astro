@@ -1,0 +1,105 @@
+---
+import type { Product } from '@/types';
+import { formatPrice, getDiscountPercentage } from '@/lib/format';
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+
+// Get best available image
+const mainImage = product.images[0] || { src: '', alt: product.name, width: 600, height: 600 };
+
+// Check if product has any stock
+const hasStock = product.variants.some(v => v.stock > 0);
+const isOutOfStock = !hasStock;
+
+// Lowest available price (in case of size/color pricing differences)
+const displayPrice = product.price;
+
+// Discount percentage
+const discount = product.compareAtPrice 
+  ? getDiscountPercentage(product.price, product.compareAtPrice)
+  : 0;
+
+// Available colors summary
+const uniqueColors = [...new Set(product.variants.filter(v => v.stock > 0).map(v => v.color))];
+---
+
+<a 
+  href={`/products/${product.slug}`}
+  class="card group block"
+  aria-label={`${product.name} - ${formatPrice(displayPrice)}`}
+>
+  <!-- Image -->
+  <div class="relative aspect-square overflow-hidden bg-gray-100">
+    <img 
+      src={mainImage.src} 
+      alt={mainImage.alt}
+      width={mainImage.width}
+      height={mainImage.height}
+      loading="lazy"
+      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+    />
+    
+    <!-- Badges -->
+    <div class="absolute top-2 left-2 flex flex-col gap-1">
+      {product.isNew && (
+        <span class="badge-new">NEW</span>
+      )}
+      {product.isSale && discount > 0 && (
+        <span class="badge-sale">-{discount}%</span>
+      )}
+      {isOutOfStock && (
+        <span class="badge-out-of-stock">Sold Out</span>
+      )}
+    </div>
+  </div>
+  
+  <!-- Info -->
+  <div class="p-3 sm:p-4">
+    <!-- Brand -->
+    <p class="text-xs text-gray-500 uppercase tracking-wide mb-0.5">{product.brand}</p>
+    
+    <!-- Name -->
+    <h3 class="font-medium text-gray-900 text-sm sm:text-base line-clamp-2 group-hover:text-brand-600 transition-colors">
+      {product.name}
+    </h3>
+    
+    <!-- Myanmar name -->
+    <p class="text-xs text-gray-500 text-myanmar mt-0.5 line-clamp-1">{product.nameMy}</p>
+    
+    <!-- Price -->
+    <div class="mt-2 flex items-baseline gap-2">
+      <span class="text-base sm:text-lg font-bold text-gray-900">
+        {formatPrice(displayPrice)}
+      </span>
+      {product.compareAtPrice && (
+        <span class="text-sm text-gray-400 line-through">
+          {formatPrice(product.compareAtPrice)}
+        </span>
+      )}
+    </div>
+    
+    <!-- Color dots -->
+    {uniqueColors.length > 0 && (
+      <div class="mt-2 flex items-center gap-1" aria-label={`${uniqueColors.length} colors available`}>
+        {uniqueColors.slice(0, 4).map(color => {
+          const variant = product.variants.find(v => v.color === color);
+          const hex = variant?.colorHex || '#ccc';
+          return (
+            <span 
+              class="w-3 h-3 rounded-full border border-gray-200" 
+              style={`background-color: ${hex}`}
+              aria-label={color}
+            />
+          );
+        })}
+        {uniqueColors.length > 4 && (
+          <span class="text-xs text-gray-400">+{uniqueColors.length - 4}</span>
+        )}
+      </div>
+    )}
+  </div>
+</a>

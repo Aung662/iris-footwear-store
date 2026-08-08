@@ -1,0 +1,302 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import { getActiveProducts } from '@/data/products';
+import { filterProducts, searchProducts, parseFilterParams } from '@/lib/search';
+
+const allProducts = getActiveProducts();
+
+// Parse query params
+const url = new URL(Astro.request.url);
+const query = url.searchParams.get('q') || '';
+const filters = parseFilterParams(url.searchParams);
+
+// Apply search and filters
+let products = query ? searchProducts(allProducts, query) : allProducts;
+products = filterProducts(products, filters);
+
+// Current sort
+const currentSort = filters.sortBy || 'featured';
+
+// Active filter chips
+const activeFilters: Array<{ label: string; param: string; value: string }> = [];
+if (filters.category) activeFilters.push({ label: `Category: ${filters.category}`, param: 'category', value: filters.category });
+if (filters.shoeType) activeFilters.push({ label: `Type: ${filters.shoeType}`, param: 'type', value: filters.shoeType });
+if (filters.color) activeFilters.push({ label: `Color: ${filters.color}`, param: 'color', value: filters.color });
+if (filters.isNew) activeFilters.push({ label: 'New Arrivals', param: 'new', value: 'true' });
+if (filters.isSale) activeFilters.push({ label: 'On Sale', param: 'sale', value: 'true' });
+if (filters.inStock) activeFilters.push({ label: 'In Stock', param: 'instock', value: 'true' });
+if (query) activeFilters.push({ label: `Search: "${query}"`, param: 'q', value: query });
+
+// Helper: remove a param from search params string
+function removeParam(searchParams: URLSearchParams, key: string): string {
+  const newParams = new URLSearchParams(searchParams);
+  newParams.delete(key);
+  return newParams.toString();
+}
+---
+
+<BaseLayout 
+  title={`Shop All Shoes ${query ? `— Search: ${query}` : ''} | IRIS Footwear`}
+  description="Browse our collection of women's shoes — heels, sneakers, sandals, boots, and more."
+>
+  <div class="container-page">
+    <!-- Page header -->
+    <div class="mb-6">
+      <h1 class="heading-1 mb-2">
+        {query ? `Search results for "${query}"` : 'All Shoes'}
+      </h1>
+      <p class="text-gray-600">
+        {products.length} {products.length === 1 ? 'product' : 'products'} found
+      </p>
+    </div>
+    
+    <div class="flex flex-col lg:flex-row gap-8">
+      <!-- Filters Sidebar (Desktop) -->
+      <aside class="hidden lg:block w-64 shrink-0" aria-label="Product filters">
+        <form id="filter-form" class="sticky top-24 space-y-6">
+          <!-- Sort -->
+          <div>
+            <label for="sort-select" class="block text-sm font-medium text-gray-700 mb-2">Sort by</label>
+            <select id="sort-select" name="sort" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+              <option value="featured" selected={currentSort === 'featured'}>Featured</option>
+              <option value="newest" selected={currentSort === 'newest'}>Newest</option>
+              <option value="price-low" selected={currentSort === 'price-low'}>Price: Low to High</option>
+              <option value="price-high" selected={currentSort === 'price-high'}>Price: High to Low</option>
+              <option value="name" selected={currentSort === 'name'}>Name A-Z</option>
+            </select>
+          </div>
+          
+          <!-- Category -->
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Category</h3>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="category" value="" checked={!filters.category} class="text-brand-600 focus:ring-brand-500" />
+                <span>All</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="category" value="formal" checked={filters.category === 'formal'} class="text-brand-600 focus:ring-brand-500" />
+                <span>Formal</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="category" value="casual" checked={filters.category === 'casual'} class="text-brand-600 focus:ring-brand-500" />
+                <span>Casual</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="category" value="sports" checked={filters.category === 'sports'} class="text-brand-600 focus:ring-brand-500" />
+                <span>Sports</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="category" value="comfort" checked={filters.category === 'comfort'} class="text-brand-600 focus:ring-brand-500" />
+                <span>Comfort</span>
+              </label>
+            </div>
+          </div>
+          
+          <!-- Shoe Type -->
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Shoe Type</h3>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="radio" name="type" value="" checked={!filters.shoeType} class="text-brand-600 focus:ring-brand-500" />
+                <span>All Types</span>
+              </label>
+              {['heels', 'sneakers', 'sandals', 'flats', 'boots', 'slippers', 'wedges', 'loafers'].map(t => (
+                <label class="flex items-center gap-2 text-sm">
+                  <input type="radio" name="type" value={t} checked={filters.shoeType === t} class="text-brand-600 focus:ring-brand-500" />
+                  <span class="capitalize">{t}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          
+          <!-- Quick Filters -->
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Quick Filters</h3>
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="new" value="true" checked={filters.isNew} class="text-brand-600 focus:ring-brand-500 rounded" />
+                <span>New Arrivals</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="sale" value="true" checked={filters.isSale} class="text-brand-600 focus:ring-brand-500 rounded" />
+                <span>On Sale</span>
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="instock" value="true" checked={filters.inStock} class="text-brand-600 focus:ring-brand-500 rounded" />
+                <span>In Stock Only</span>
+              </label>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn-primary w-full text-sm">Apply Filters</button>
+          <a href="/shop" class="btn-ghost w-full text-sm text-center block">Clear All</a>
+        </form>
+      </aside>
+      
+      <!-- Mobile Filter Bar -->
+      <div class="lg:hidden">
+        <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-2">
+          <button id="mobile-filter-btn" class="shrink-0 px-4 py-2 border border-gray-300 rounded-full text-sm font-medium hover:border-brand-500 transition-colors">
+            ☰ Filters
+          </button>
+          
+          <select id="mobile-sort" class="shrink-0 px-3 py-2 border border-gray-300 rounded-full text-sm" aria-label="Sort products">
+            <option value="featured" selected={currentSort === 'featured'}>Featured</option>
+            <option value="newest" selected={currentSort === 'newest'}>Newest</option>
+            <option value="price-low" selected={currentSort === 'price-low'}>Price ↑</option>
+            <option value="price-high" selected={currentSort === 'price-high'}>Price ↓</option>
+          </select>
+          
+          <a href="/shop?sale=true" class="shrink-0 px-4 py-2 bg-red-100 text-red-800 rounded-full text-sm font-medium">Sale</a>
+          <a href="/shop?new=true" class="shrink-0 px-4 py-2 bg-green-100 text-green-800 rounded-full text-sm font-medium">New</a>
+        </div>
+        
+        <!-- Active filter chips -->
+        {activeFilters.length > 0 && (
+          <div class="flex flex-wrap gap-2 mb-4">
+            {activeFilters.map(f => (
+              <span class="inline-flex items-center gap-1 px-2 py-1 bg-brand-100 text-brand-800 text-xs rounded-full">
+                {f.label}
+                <a href={`/shop?${removeParam(url.searchParams, f.param)}`} class="ml-1 hover:text-brand-600" aria-label={`Remove ${f.label} filter`}>×</a>
+              </span>
+            ))}
+            <a href="/shop" class="text-xs text-gray-500 hover:text-brand-600 underline">Clear all</a>
+          </div>
+        )}
+      </div>
+      
+      <!-- Product Grid -->
+      <div class="flex-1">
+        {products.length > 0 ? (
+          <div class="product-grid">
+            {products.map(product => (
+              <ProductCard product={product} />
+            ))}
+          </div>
+        ) : (
+          <div class="text-center py-16">
+            <div class="text-6xl mb-4">🔍</div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-2">No products found</h2>
+            <p class="text-gray-600 mb-6">Try adjusting your search or filters.</p>
+            <a href="/shop" class="btn-primary">View All Products</a>
+          </div>
+        )}
+      </div>
+    </div>
+    
+    <!-- Mobile Filter Drawer -->
+    <div id="mobile-filter-drawer" class="fixed inset-0 z-50 hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Product filters">
+      <div class="absolute inset-0 bg-black/50" id="drawer-overlay"></div>
+      <div class="absolute right-0 top-0 bottom-0 w-80 max-w-full bg-white p-6 overflow-y-auto">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold">Filters</h2>
+          <button id="close-drawer-btn" class="p-2 hover:bg-gray-100 rounded-lg" aria-label="Close filters">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        
+        <form id="mobile-filter-form" action="/shop" method="get" class="space-y-6">
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Category</h3>
+            {['', 'formal', 'casual', 'sports', 'comfort'].map(c => (
+              <label class="flex items-center gap-2 text-sm py-1">
+                <input type="radio" name="category" value={c} checked={(c === '' ? !filters.category : filters.category === c)} class="text-brand-600" />
+                <span class="capitalize">{c || 'All'}</span>
+              </label>
+            ))}
+          </div>
+          
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Shoe Type</h3>
+            {['', 'heels', 'sneakers', 'sandals', 'flats', 'boots', 'slippers', 'wedges', 'loafers'].map(t => (
+              <label class="flex items-center gap-2 text-sm py-1">
+                <input type="radio" name="type" value={t} checked={(t === '' ? !filters.shoeType : filters.shoeType === t)} class="text-brand-600" />
+                <span class="capitalize">{t || 'All Types'}</span>
+              </label>
+            ))}
+          </div>
+          
+          <div>
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Quick Filters</h3>
+            <label class="flex items-center gap-2 text-sm py-1">
+              <input type="checkbox" name="new" value="true" checked={filters.isNew} />
+              <span>New Arrivals</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm py-1">
+              <input type="checkbox" name="sale" value="true" checked={filters.isSale} />
+              <span>On Sale</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm py-1">
+              <input type="checkbox" name="instock" value="true" checked={filters.inStock} />
+              <span>In Stock Only</span>
+            </label>
+          </div>
+          
+          {query && <input type="hidden" name="q" value={query} />}
+          
+          <button type="submit" class="btn-primary w-full">Apply Filters</button>
+          <a href="/shop" class="btn-ghost w-full text-center block">Clear All</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Mobile filter drawer
+  const filterBtn = document.getElementById('mobile-filter-btn');
+  const drawer = document.getElementById('mobile-filter-drawer');
+  const overlay = document.getElementById('drawer-overlay');
+  const closeBtn = document.getElementById('close-drawer-btn');
+  
+  function openDrawer() {
+    drawer?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  
+  function closeDrawer() {
+    drawer?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  filterBtn?.addEventListener('click', openDrawer);
+  overlay?.addEventListener('click', closeDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+  
+  // Escape key closes drawer
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !drawer?.classList.contains('hidden')) {
+      closeDrawer();
+    }
+  });
+  
+  // Mobile sort
+  const mobileSort = document.getElementById('mobile-sort');
+  mobileSort?.addEventListener('change', (e) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('sort', (e.target as HTMLSelectElement).value);
+    window.location.href = url.toString();
+  });
+  
+  // Desktop filter form
+  const filterForm = document.getElementById('filter-form') as HTMLFormElement | null;
+  filterForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const formData = new FormData(filterForm);
+    const params = new URLSearchParams();
+    
+    formData.forEach((value, key) => {
+      if (value) params.set(key, value.toString());
+    });
+    
+    const currentParams = new URL(window.location.href).searchParams;
+    const q = currentParams.get('q');
+    if (q) params.set('q', q);
+    
+    window.location.href = `/shop?${params.toString()}`;
+  });
+</script>

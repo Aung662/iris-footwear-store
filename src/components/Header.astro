@@ -1,0 +1,168 @@
+---
+// Header with navigation, search, and cart
+---
+<header class="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100" role="banner">
+  <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
+    <div class="flex items-center justify-between h-16">
+      
+      <!-- Logo -->
+      <a href="/" class="flex items-center gap-2 shrink-0" aria-label="IRIS Footwear Store - Home">
+        <div class="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
+          <span class="text-white font-bold text-sm">I</span>
+        </div>
+        <div class="hidden sm:block">
+          <span class="text-lg font-bold text-gray-900">IRIS</span>
+          <span class="text-xs text-gray-500 block -mt-1">Footwear Store</span>
+        </div>
+      </a>
+      
+      <!-- Desktop Navigation -->
+      <div class="hidden md:flex items-center gap-6">
+        <a href="/shop" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Shop All</a>
+        <a href="/shop?new=true" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">New Arrivals</a>
+        <a href="/shop?sale=true" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Sale</a>
+        <a href="/shop?category=formal" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Formal</a>
+        <a href="/shop?category=casual" class="text-gray-700 hover:text-brand-600 font-medium transition-colors">Casual</a>
+      </div>
+      
+      <!-- Right side: Search, Cart, Mobile menu -->
+      <div class="flex items-center gap-3">
+        <!-- Search (desktop) -->
+        <div class="hidden sm:flex items-center">
+          <form action="/shop" method="get" role="search" class="relative">
+            <input 
+              type="search" 
+              name="q" 
+              placeholder="Search shoes..." 
+              aria-label="Search products"
+              class="w-48 lg:w-64 pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            />
+            <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </form>
+        </div>
+        
+        <!-- Cart button -->
+        <a 
+          href="/cart" 
+          id="header-cart-btn"
+          class="relative p-2 text-gray-700 hover:text-brand-600 transition-colors" 
+          aria-label="Shopping cart"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+          </svg>
+          <span id="cart-count-badge" class="absolute -top-1 -right-1 w-5 h-5 bg-brand-600 text-white text-xs font-bold rounded-full flex items-center justify-center hidden">
+            0
+          </span>
+        </a>
+        
+        <!-- Mobile menu toggle -->
+        <button 
+          id="mobile-menu-btn"
+          type="button"
+          class="md:hidden p-2 text-gray-700 hover:text-brand-600"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Mobile Menu -->
+    <div 
+      id="mobile-menu"
+      class="md:hidden hidden border-t border-gray-100 pb-4"
+      role="menu"
+    >
+      <!-- Mobile search -->
+      <div class="px-4 py-3">
+        <form action="/shop" method="get" role="search">
+          <input 
+            type="search" 
+            name="q" 
+            placeholder="Search shoes..." 
+            aria-label="Search products"
+            class="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </form>
+      </div>
+      
+      <div class="flex flex-col gap-1 px-4">
+        <a href="/shop" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Shop All</a>
+        <a href="/shop?new=true" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">New Arrivals</a>
+        <a href="/shop?sale=true" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Sale</a>
+        <a href="/shop?category=formal" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Formal Shoes</a>
+        <a href="/shop?category=casual" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Casual Shoes</a>
+        <a href="/shop?category=sports" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Sports Shoes</a>
+        <hr class="my-2" />
+        <a href="/size-guide" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Size Guide</a>
+        <a href="/delivery" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Delivery Info</a>
+        <a href="/contact" class="py-2 text-gray-700 hover:text-brand-600 font-medium" role="menuitem">Contact Us</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<script>
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', () => {
+      const isExpanded = menuBtn.getAttribute('aria-expanded') === 'true';
+      menuBtn.setAttribute('aria-expanded', String(!isExpanded));
+      mobileMenu.classList.toggle('hidden');
+    });
+  }
+  
+  // Cart count updater
+  function updateCartBadge() {
+    const badge = document.getElementById('cart-count-badge');
+    if (!badge) return;
+    
+    try {
+      const cartData = localStorage.getItem('iris_footwear_cart');
+      if (!cartData) {
+        badge.classList.add('hidden');
+        return;
+      }
+      
+      const cart = JSON.parse(cartData);
+      if (!cart.items || cart.items.length === 0) {
+        badge.classList.add('hidden');
+        return;
+      }
+      
+      const count = cart.items.reduce(function(sum, item) { return sum + item.quantity; }, 0);
+      if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    } catch (e) {
+      badge.classList.add('hidden');
+    }
+  }
+  
+  // Update on page load
+  updateCartBadge();
+  
+  // Listen for storage changes
+  window.addEventListener('storage', updateCartBadge);
+  
+  // Also update when page becomes visible
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateCartBadge();
+  });
+  
+  // Expose for other scripts to call
+  window.__updateCartBadge = updateCartBadge;
+</script>
